@@ -1,4 +1,4 @@
-import { protect } from "./lib/public-site";
+import { protect, SITE } from "./lib/public-site";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -60,6 +60,10 @@ async function respond(request: Request, env: unknown, ctx: unknown) {
 }
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    return protect(await respond(request, env, ctx), new URL(request.url));
+    const url = new URL(request.url);
+    if (url.origin !== SITE && url.pathname.startsWith("/manager-felipe")) {
+      return protect(new Response("Área administrativa indisponível na prévia.", { status: 404 }), url);
+    }
+    return protect(await respond(request, env, ctx), url);
   },
 };

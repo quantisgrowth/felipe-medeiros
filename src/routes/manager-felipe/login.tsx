@@ -1,3 +1,5 @@
+import { SITE } from "@/lib/public-site";
+import { notFound } from "@tanstack/react-router";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -12,6 +14,9 @@ export const Route = createFileRoute("/manager-felipe/login")({
   head: () => ({
     meta: [{ title: "Entrar | Admin" }, { name: "robots", content: "noindex, nofollow" }],
   }),
+  beforeLoad: () => {
+    if (typeof window !== "undefined" && window.location.origin !== SITE) throw notFound();
+  },
   component: AdminLoginPage,
 });
 
