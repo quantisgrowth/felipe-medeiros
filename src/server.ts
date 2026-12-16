@@ -61,8 +61,13 @@ async function respond(request: Request, env: unknown, ctx: unknown) {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const url = new URL(request.url);
+    if (url.origin === SITE && url.pathname.startsWith("/demonstracao-admin"))
+      return new Response("Not found", { status: 404 });
     if (url.origin !== SITE && url.pathname.startsWith("/manager-felipe")) {
-      return protect(new Response("Área administrativa indisponível na prévia.", { status: 404 }), url);
+      return protect(
+        new Response("Área administrativa indisponível na prévia.", { status: 404 }),
+        url,
+      );
     }
     return protect(await respond(request, env, ctx), url);
   },

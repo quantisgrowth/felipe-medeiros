@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DemonstracaoAdminRouteImport } from './routes/demonstracao-admin'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
 import { Route as ProdutosEServicosRouteImport } from './routes/produtos-e-servicos'
 import { Route as ProjetosRouteImport } from './routes/projetos'
@@ -20,6 +21,11 @@ import { Route as ManagerFelipeLoginRouteImport } from './routes/manager-felipe/
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemonstracaoAdminRoute = DemonstracaoAdminRouteImport.update({
+  id: '/demonstracao-admin',
+  path: '/demonstracao-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ObrigadoRoute = ObrigadoRouteImport.update({
@@ -55,6 +61,7 @@ const ManagerFelipeLoginRoute = ManagerFelipeLoginRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/demonstracao-admin': typeof DemonstracaoAdminRoute
   '/obrigado': typeof ObrigadoRoute
   '/produtos-e-servicos': typeof ProdutosEServicosRoute
   '/projetos': typeof ProjetosRoute
@@ -64,6 +71,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/demonstracao-admin': typeof DemonstracaoAdminRoute
   '/obrigado': typeof ObrigadoRoute
   '/produtos-e-servicos': typeof ProdutosEServicosRoute
   '/projetos': typeof ProjetosRoute
@@ -74,6 +82,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/demonstracao-admin': typeof DemonstracaoAdminRoute
   '/obrigado': typeof ObrigadoRoute
   '/produtos-e-servicos': typeof ProdutosEServicosRoute
   '/projetos': typeof ProjetosRoute
@@ -85,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/demonstracao-admin'
     | '/obrigado'
     | '/produtos-e-servicos'
     | '/projetos'
@@ -94,6 +104,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/demonstracao-admin'
     | '/obrigado'
     | '/produtos-e-servicos'
     | '/projetos'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/demonstracao-admin'
     | '/obrigado'
     | '/produtos-e-servicos'
     | '/projetos'
@@ -113,6 +125,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DemonstracaoAdminRoute: typeof DemonstracaoAdminRoute
   ObrigadoRoute: typeof ObrigadoRoute
   ProdutosEServicosRoute: typeof ProdutosEServicosRoute
   ProjetosRoute: typeof ProjetosRoute
@@ -128,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demonstracao-admin': {
+      id: '/demonstracao-admin'
+      path: '/demonstracao-admin'
+      fullPath: '/demonstracao-admin'
+      preLoaderRoute: typeof DemonstracaoAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/obrigado': {
@@ -177,6 +197,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DemonstracaoAdminRoute: DemonstracaoAdminRoute,
   ObrigadoRoute: ObrigadoRoute,
   ProdutosEServicosRoute: ProdutosEServicosRoute,
   ProjetosRoute: ProjetosRoute,

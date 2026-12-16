@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+for(const key of ["LEAD_WEBHOOK_URL","DATACRAZY_WEBHOOK_URL","TURNSTILE_SECRET_KEY","SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[key];
 const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64');
 const optionsUrl = moduleUrl(readFileSync(new URL('../src/lib/form-options.ts', import.meta.url), 'utf8'));
 const options = await import(optionsUrl);
@@ -85,4 +86,14 @@ test('conexão pública é reutilizada e não persiste nem renova sessão do Man
 test('recusa falta de consentimento e campo armadilha',async()=>{
  for(const extra of [{consent:false},{website:'spam'}])
  await assert.rejects(submitLead({data:{...payload,...extra}}),/Revise/);
+});
+test('CRM e webhook iguais recebem um único POST sem token nem dados da verificação',async t=>{
+  globalThis.testSupabase={from:()=>({insert:async()=>({error:null})})};
+  process.env.LEAD_WEBHOOK_URL=process.env.DATACRAZY_WEBHOOK_URL='https://example.org/mock';
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:202}));
+  try{
+    await submitLead({data:{...payload,verification:'sensitive',pageUrl:'https://example.org/?token=sensitive'}});
+    assert.equal(mock.mock.callCount(),1);
+    assert.equal(mock.mock.calls[0].arguments[1].body.includes('sensitive'),false);
+  }finally{delete process.env.LEAD_WEBHOOK_URL;delete process.env.DATACRAZY_WEBHOOK_URL;delete globalThis.testSupabase}
 });

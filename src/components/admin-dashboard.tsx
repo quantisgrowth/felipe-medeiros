@@ -1,3 +1,5 @@
+import {IntegrationTabs} from "./integration-tabs";
+import {parseConfig,validate} from "../lib/integrations";
 import { DEFAULT_ROLES, DEFAULT_SEGMENTS, normalizeOptions } from "@/lib/form-options";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -33,13 +35,14 @@ import {
   type ProjectContentType,
 } from "@/lib/projects";
 
-type LoadState = "checking" | "ready" | "unauthenticated";
+type LoadState = "unavailable" | "checking" | "ready" | "unauthenticated";
 
 export function AdminDashboard() {
   const navigate = useNavigate();
   const supabase = getSupabaseClient();
   const [loadState, setLoadState] = useState<LoadState>("checking");
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [config,setConfig]=useState(()=>parseConfig(null,true));
   const [saving, setSaving] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
 
@@ -75,15 +78,22 @@ export function AdminDashboard() {
 
       const { data, error } = await supabase
         .from("site_settings")
-        .select("whatsapp_number,whatsapp_message,email,linkedin_url,privacy_url,terms_url,ga_measurement_id,meta_pixel_id,footer_tagline,hero_photo_url,about_photo_url,form_roles,form_segments")
+        .select("whatsapp_number,whatsapp_message,email,linkedin_url,privacy_url,terms_url,ga_measurement_id,meta_pixel_id,footer_tagline,hero_photo_url,about_photo_url,form_roles,form_segments,integrations")
         .eq("id", true)
         .maybeSingle();
 
       if (!active) return;
 
       if (error || !data) {
-        toast.error("Não foi possível carregar as configurações atuais.");
+        toast.error("Não foi possível carregar as configurações. Verifique a migração de integrações.");
+        setLoadState("unavailable");return;
       } else {
+        const initial=parseConfig(data.integrations,true);
+        if(!data.integrations){
+          if(data.ga_measurement_id)initial.ids.ga=data.ga_measurement_id;
+          if(data.meta_pixel_id)initial.ids.meta=data.meta_pixel_id;
+        }
+        setConfig(initial);
         setSettings({
           whatsappNumber: data.whatsapp_number,
           whatsappMessage: data.whatsapp_message,
@@ -112,6 +122,9 @@ export function AdminDashboard() {
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const issue=validate(config);
+    if(issue){toast.error(issue);return}
+    if([settings.privacyUrl,settings.termsUrl].some(link=>link&&!/^https:\/\//i.test(link))){toast.error("Confira os links HTTPS em Privacidade.");return}
     if (
       ![settings.formRoles, settings.formSegments].every((options) =>
         options.some((option) => option.trim()),
@@ -121,17 +134,17 @@ export function AdminDashboard() {
       return;
     }
     setSaving(true);
-    const { error } = await supabase
+    const { error,data:updated } = await supabase
       .from("site_settings")
-      .update((({ custom_head_scripts, lead_webhook_url, notification_email, ...publicSettings }) => publicSettings)(settingsToRow(settings)))
-      .eq("id", true);
+      .update((({ custom_head_scripts, lead_webhook_url, notification_email, ...publicSettings }) => ({...publicSettings,integrations:parseConfig(config)}))(settingsToRow(settings)))
+      .eq("id", true).select("integrations").single();
     setSaving(false);
 
-    if (error) {
-      toast.error("Não foi possível salvar", { description: error.message });
+    if (error||!updated) {
+      toast.error("Não foi possível salvar", { description: error?.message??"Confira suas permissões." });
       return;
     }
-    toast.success("Configurações salvas! O site já reflete as mudanças.");
+    toast.success("Configurações salvas. Recarregue o site para conferir.");
   }
 
   async function handleSignOut() {
@@ -143,6 +156,7 @@ export function AdminDashboard() {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }
 
+  if(loadState==="unavailable")return <main className="p-8">Configurações indisponíveis. Confira as permissões e a migração de integrações antes de editar.</main>;
   if (loadState !== "ready") {
     return (
       <main className="grid min-h-screen place-items-center bg-background">
@@ -168,12 +182,15 @@ export function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="conteudo" className="mt-8">
-          <TabsList className="flex-wrap">
+          <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
             <TabsTrigger value="conteudo">Conteúdo</TabsTrigger>
             <TabsTrigger value="projetos">Projetos & Materiais</TabsTrigger>
             <TabsTrigger value="formulario">Formulário</TabsTrigger>
             <TabsTrigger value="fotos">Fotos</TabsTrigger>
-            <TabsTrigger value="tags">Tags & tracking</TabsTrigger>
+            <TabsTrigger value="seo">SEO</TabsTrigger>
+            <TabsTrigger value="tags">Integrações</TabsTrigger>
+            <TabsTrigger value="events">Eventos e conversões</TabsTrigger>
+            <TabsTrigger value="privacy">Privacidade e segurança</TabsTrigger>
             <TabsTrigger value="leads">Leads</TabsTrigger>
             <TabsTrigger value="metricas">Métricas</TabsTrigger>
             <TabsTrigger value="equipe">Equipe</TabsTrigger>
@@ -185,22 +202,6 @@ export function AdminDashboard() {
               value="conteudo"
               className="space-y-6 rounded-lg border border-border bg-surface p-6"
             >
-              <Field label="Número do WhatsApp (com DDI e DDD, só números)">
-                <input
-                  className="form-control"
-                  value={settings.whatsappNumber}
-                  onChange={(e) => update("whatsappNumber", e.target.value)}
-                  placeholder="5515981103345"
-                />
-              </Field>
-              <Field label="Mensagem inicial do WhatsApp">
-                <textarea
-                  className="form-control h-auto resize-y py-3"
-                  rows={3}
-                  value={settings.whatsappMessage}
-                  onChange={(e) => update("whatsappMessage", e.target.value)}
-                />
-              </Field>
               <Field label="E-mail de contato">
                 <input
                   type="email"
@@ -224,23 +225,7 @@ export function AdminDashboard() {
                   placeholder="https://linkedin.com/in/..."
                 />
               </Field>
-              <Field label="Link da Política de Privacidade">
-                <input
-                  className="form-control"
-                  value={settings.privacyUrl}
-                  onChange={(e) => update("privacyUrl", e.target.value)}
-                  placeholder="https://..."
-                />
-              </Field>
-              <Field label="Link dos Termos de Uso">
-                <input
-                  className="form-control"
-                  value={settings.termsUrl}
-                  onChange={(e) => update("termsUrl", e.target.value)}
-                  placeholder="https://..."
-                />
-              </Field>
-            </TabsContent>
+              </TabsContent>
 
             <TabsContent
               value="formulario"
@@ -298,33 +283,39 @@ export function AdminDashboard() {
               />
             </TabsContent>
 
-            <TabsContent
-              value="tags"
-              className="space-y-6 rounded-lg border border-border bg-surface p-6"
-            >
-              <Field label="Google Analytics — Measurement ID">
+            <IntegrationTabs config={config} change={setConfig} contact={<> <Field label="Número do WhatsApp (com DDI e DDD, só números)">
                 <input
                   className="form-control"
-                  value={settings.gaMeasurementId}
-                  onChange={(e) => update("gaMeasurementId", e.target.value)}
-                  placeholder="G-XXXXXXXXXX"
+                  value={settings.whatsappNumber}
+                  onChange={(e) => update("whatsappNumber", e.target.value)}
+                  placeholder="5515981103345"
                 />
               </Field>
-              <Field label="Meta Pixel ID">
+              <Field label="Mensagem inicial do WhatsApp">
+                <textarea
+                  className="form-control h-auto resize-y py-3"
+                  rows={3}
+                  value={settings.whatsappMessage}
+                  onChange={(e) => update("whatsappMessage", e.target.value)}
+                />
+              </Field>
+              </>} privacy={<> <Field label="Link da Política de Privacidade">
                 <input
                   className="form-control"
-                  value={settings.metaPixelId}
-                  onChange={(e) => update("metaPixelId", e.target.value)}
-                  placeholder="000000000000000"
+                  value={settings.privacyUrl}
+                  onChange={(e) => update("privacyUrl", e.target.value)}
+                  placeholder="https://..."
                 />
               </Field>
-              <p className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-                Scripts customizados foram desativados por segurança. A URL do webhook é configurada
-                exclusivamente como segredo de servidor no ambiente de hospedagem; não cole segredos
-                neste painel.
-              </p>
-            </TabsContent>
-
+              <Field label="Link dos Termos de Uso">
+                <input
+                  className="form-control"
+                  value={settings.termsUrl}
+                  onChange={(e) => update("termsUrl", e.target.value)}
+                  placeholder="https://..."
+                />
+              </Field>
+            </>}/>
             <div className="sticky bottom-4 mt-6 flex justify-end">
               <Button type="submit" size="lg" className="button-gold shadow-lg" disabled={saving}>
                 {saving ? "Salvando…" : "Salvar alterações"}

@@ -1,3 +1,4 @@
+import {parseConfig} from "../lib/integrations";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -77,11 +78,11 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
   loader: () => fetchSiteSettings(),
-  head: () => ({
+  head: ({loaderData}) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { property: "og:image", content: SITE + "/images/felipe-hero-large.webp" },
+      { property: "og:image", content: parseConfig(loaderData?.integrations).image || SITE + "/images/felipe-hero-large.webp" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Felipe Medeiros" },
       { name: "google-site-verification", content: "o16dCFEpWLsQmyJwpN8fysMjQxKBQhLhEDbBoRK1MN8" },

@@ -1,3 +1,4 @@
+import {trackEvent} from "../lib/analytics";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -716,7 +717,7 @@ export function PlaybookPreview({
         </div>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-2">
           <Button asChild variant="outline" size="sm" className="gap-2">
-            <a href={project.fileUrl} download target="_blank" rel="noreferrer">
+            <a onClick={()=>trackEvent("file_download")} href={project.fileUrl} download target="_blank" rel="noreferrer">
               <Download className="size-4" /> Baixar PDF
             </a>
           </Button>

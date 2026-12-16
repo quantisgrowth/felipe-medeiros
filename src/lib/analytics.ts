@@ -1,15 +1,10 @@
-export type AnalyticsEvent =
-  | "cta_whatsapp_click"
-  | "diagnostic_form_start"
-  | "diagnostic_form_submit"
-  | "diagnostic_form_success"
-  | "diagnostic_form_error"
-  | "thank_you_page_view"
-  | "services_view"
-  | "projects_view"
-  | "scroll_75"
-  | "linkedin_click";
-
+import { parseConfig, permitted, type Config, type EventKey, type Vendor } from "./integrations";
+import { installDirect, sendDirect } from "./direct";
+let config = parseConfig(null),
+  loaded: Vendor[] = [];
+let started = false;
+let optionalAnalytics = false;
+export type AnalyticsEvent = EventKey;
 declare global {
   interface Window {
     dataLayer?: Array<Record<string, unknown>>;
@@ -53,7 +48,7 @@ export function captureUtms(): void {
 
 export function getStoredUtms(): Record<string, string> {
   const result: Record<string, string> = {};
-  if (!allowed() || !readChoice()?.analytics) return result;
+  if (!allowed() || !optionalAnalytics || !readChoice()?.analytics) return result;
 
   try {
     if (window.sessionStorage) {
@@ -82,9 +77,13 @@ export function getStoredUtms(): Record<string, string> {
 }
 
 export function trackEvent(event: AnalyticsEvent, detail: Record<string, unknown> = {}) {
-  if (!allowed()) return;
+  if (!allowed() || !started || !config.events[event]) return;
   const choice = readChoice();
   if (!choice?.analytics && !choice?.marketing) return;
+  if (config.mode === "direct") {
+    sendDirect(config, loaded, event);
+    return;
+  }
   window.dataLayer ??= [];
   window.dataLayer.push({
     event,
@@ -112,14 +111,17 @@ export function allowed() {
     !/(access_token|refresh_token|code|token_hash)=/.test(location.search + location.hash)
   );
 }
-export function startTags(choice: Choice) {
-  if (
-    !allowed() ||
-    (!choice.analytics && !choice.marketing) ||
-    import.meta.env["VITE_ENABLE_GTM"] !== "true" ||
-    document.getElementById("fm-gtm")
-  )
+export function startTags(choice: Choice, settings: Config) {
+  optionalAnalytics = settings.banner && settings.analytics && choice.analytics;
+  if (!allowed() || started || import.meta.env["VITE_ENABLE_GTM"] !== "true") return;
+  config = settings;
+  loaded = permitted(config, choice);
+  if (!loaded.length) return;
+  started = true;
+  if (config.mode === "direct") {
+    installDirect(config, loaded);
     return;
+  }
   window.dataLayer ??= [];
   const granted = (ok: boolean) => (ok ? "granted" : "denied");
   function command(..._args: unknown[]) {
@@ -140,6 +142,6 @@ export function startTags(choice: Choice) {
   const tag = document.createElement("script");
   tag.id = "fm-gtm";
   tag.async = true;
-  tag.src = "https://www.googletagmanager.com/gtm.js?id=GTM-WV8R8B68";
+  tag.src = "https://www.googletagmanager.com/gtm.js?id=" + config.ids.gtm;
   document.head.append(tag);
 }

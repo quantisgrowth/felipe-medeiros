@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,9 +7,6 @@ import { trackEvent } from "@/lib/analytics";
 export function ThankYouPage() {
   const settings = useSiteSettings();
 
-  useEffect(() => {
-    trackEvent("thank_you_page_view");
-  }, []);
 
   const rawPhone = settings.whatsappNumber.replace(/\D/g, "");
   const fastTrackMsg = encodeURIComponent(
