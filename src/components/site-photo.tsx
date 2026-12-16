@@ -65,7 +65,7 @@ export function SitePhoto({
         width={isHero ? 960 : 480}
         height={isHero ? 1200 : 480}
         loading={isHero ? "eager" : "lazy"}
-        fetchPriority={isHero ? "low" : "auto"}
+        fetchPriority="auto"
         decoding="async"
         className={className}
       />

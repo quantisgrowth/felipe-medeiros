@@ -918,10 +918,10 @@ export function Footer() {
             <a href={`mailto:${settings.email}`} className="footer-link">
               <Mail /> {settings.email}
             </a>
-            <a href={getSafeExternalUrl(settings.privacyUrl)} className="footer-link">
+            <a href={getSafeExternalUrl(settings.privacyUrl,"/privacidade.html")} className="footer-link">
               Política de Privacidade
             </a>
-            <a href={getSafeExternalUrl(settings.termsUrl)} className="footer-link">
+            <a href={getSafeExternalUrl(settings.termsUrl,"/termos.html")} className="footer-link">
               Termos de Uso
             </a>
           </nav>

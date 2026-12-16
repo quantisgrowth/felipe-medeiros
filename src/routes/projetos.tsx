@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/public-site";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -34,7 +35,7 @@ import {
 const title = "Projetos, Ferramentas com IA e Diagnósticos | Felipe Medeiros";
 const description =
   "Explore ferramentas interativas, diagnósticos comerciais, agentes de IA e materiais práticos desenvolvidos por Felipe Medeiros para operações de vendas.";
-const canonical = "https://felipe-medeiros.lovable.app/projetos";
+const canonical = `${SITE}/projetos`;
 
 export const Route = createFileRoute("/projetos")({
   staticData: { sitemap: true },

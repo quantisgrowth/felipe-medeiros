@@ -118,6 +118,7 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
       .from("site_settings")
       .select("whatsapp_number,whatsapp_message,email,linkedin_url,privacy_url,terms_url,ga_measurement_id,meta_pixel_id,footer_tagline,hero_photo_url,about_photo_url,form_roles,form_segments")
       .eq("id", true)
+      .abortSignal(AbortSignal.timeout(3000))
       .maybeSingle();
 
     if (error || !data) return DEFAULT_SITE_SETTINGS;
@@ -137,7 +138,7 @@ export function getWhatsAppUrl(settings: SiteSettings) {
 }
 
 export function getSafeExternalUrl(value: string, fallback = "#") {
-  return isConfigured(value) ? value : fallback;
+  return isConfigured(value) && /^https:\/\//i.test(value) ? value : fallback;
 }
 
 export const UTM_KEYS = [
@@ -160,7 +161,7 @@ export type LeadPayload = {
   mainChallenge: string;
   tools: string[];
   source: string;
-  pageUrl: string;
+  verification: string; consent:boolean; website:string; pageUrl: string;
   utm: Record<string, string>;
 };
 
@@ -195,6 +196,7 @@ function validateLeadPayload(data: unknown): LeadPayload {
     if (typeof value === "string" && value.trim()) utm[key] = value.trim().slice(0, 200);
   }
 
+  if (input["consent"]!==true || input["website"])throw Error("Revise os dados do formulário.");
   const email = textField("email", 254, true);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("E-mail inválido.");
 
@@ -210,7 +212,8 @@ function validateLeadPayload(data: unknown): LeadPayload {
     mainChallenge: textField("mainChallenge", 2000, false) || "Não detalhado",
     tools,
     source: textField("source", 100),
-    pageUrl: textField("pageUrl", 2000),
+    verification:textField('verification',2049), consent:true, website:'',
+    pageUrl: textField("pageUrl", 2000).split(/[?#]/)[0]||'',
     utm,
   };
 }
@@ -222,6 +225,14 @@ function validateLeadPayload(data: unknown): LeadPayload {
 export const submitLead = createServerFn({ method: "POST" })
   .validator(validateLeadPayload)
   .handler(async ({ data }) => {
+    const { getRequest, getRequestIP } = await import("@tanstack/react-start/server");
+    const {takeSlot,checkTurnstile}=await import("./lead-guard");
+    const hostname=new URL(getRequest().url).hostname;
+    if(hostname!=="www.felipe.solutions")throw Error("Envio desativado neste ambiente.");
+    const ip=getRequestIP({xForwardedFor:true});
+    if(ip&&!takeSlot(ip))throw Error("Aguarde um minuto antes de tentar novamente.");
+    const secret=process.env["TURNSTILE_SECRET_KEY"]||"";
+    if(secret||import.meta.env["VITE_TURNSTILE_SITE_KEY"])await checkTurnstile(data.verification,secret,hostname);
     const payload = data;
     const supabase = getPublicSupabaseClient();
     const record = {
@@ -242,11 +253,11 @@ export const submitLead = createServerFn({ method: "POST" })
     let { error } = await supabase.from("leads").insert(record);
 
     // Compatibilidade com schemas antigos que ainda não possuem a coluna tools.
-    if (error && ["PGRST204", "42703"].includes(error.code) && /\\btools\\b/i.test(error.message)) {
+    if (error && ["PGRST204", "42703"].includes(error.code) && /\btools\b/i.test(error.message)) {
       const { tools, ...legacyRecord } = record;
       const result = await supabase.from("leads").insert({
         ...legacyRecord,
-        main_challenge: `${payload.mainChallenge}\\n\\nFerramentas atuais: ${tools.length ? tools.join(", ") : "Nenhuma informada"}`,
+        main_challenge: `${payload.mainChallenge}\n\nFerramentas atuais: ${tools.length ? tools.join(", ") : "Nenhuma informada"}`,
       });
       error = result.error;
     }
@@ -263,7 +274,7 @@ export const submitLead = createServerFn({ method: "POST" })
         const url = new URL(webhookUrl);
         // Webhooks externos devem usar HTTPS; a URL permanece no servidor.
         if (url.protocol === "https:") {
-          await fetch(url.toString(), {
+          const delivery=await fetch(url.toString(), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -273,9 +284,11 @@ export const submitLead = createServerFn({ method: "POST" })
             }),
             signal: AbortSignal.timeout(4000),
           });
+          if(!delivery.ok)console.warn("CRM: envio pendente",delivery.status);
         }
       }
     } catch {
+      console.warn("CRM: envio pendente");
       // O lead já foi salvo; falha do webhook não deve perder a solicitação.
     }
   });

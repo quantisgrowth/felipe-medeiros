@@ -5,6 +5,9 @@ export type AnalyticsEvent =
   | "diagnostic_form_success"
   | "diagnostic_form_error"
   | "thank_you_page_view"
+  | "services_view"
+  | "projects_view"
+  | "scroll_75"
   | "linkedin_click";
 
 declare global {
@@ -25,7 +28,7 @@ const UTM_PARAM_NAMES = [
 ] as const;
 
 export function captureUtms(): void {
-  if (typeof window === "undefined" || !window.sessionStorage) return;
+  if (typeof window === "undefined" || !allowed() || !readChoice()?.analytics) return;
   try {
     const params = new URLSearchParams(window.location.search);
     const existingRaw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
@@ -50,7 +53,7 @@ export function captureUtms(): void {
 
 export function getStoredUtms(): Record<string, string> {
   const result: Record<string, string> = {};
-  if (typeof window === "undefined") return result;
+  if (!allowed() || !readChoice()?.analytics) return result;
 
   try {
     if (window.sessionStorage) {
@@ -79,9 +82,64 @@ export function getStoredUtms(): Record<string, string> {
 }
 
 export function trackEvent(event: AnalyticsEvent, detail: Record<string, unknown> = {}) {
-  if (typeof window === "undefined") return;
+  if (!allowed()) return;
+  const choice = readChoice();
+  if (!choice?.analytics && !choice?.marketing) return;
+  window.dataLayer ??= [];
+  window.dataLayer.push({
+    event,
+    ...(typeof detail["label"] === "string" ? { label: detail["label"].slice(0, 100) } : {}),
+  });
+}
 
-  window.dataLayer?.push({ event, ...detail });
-  window.gtag?.("event", event, detail);
-  window.fbq?.("trackCustom", event, detail);
+export type Choice = { analytics: boolean; marketing: boolean };
+export const consentKey = "fm_consent_v1";
+export function readChoice(): Choice | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(consentKey) || "null");
+    return typeof value?.analytics === "boolean" && typeof value?.marketing === "boolean"
+      ? { analytics: value.analytics, marketing: value.marketing }
+      : null;
+  } catch {
+    return null;
+  }
+}
+export function allowed() {
+  return (
+    typeof window !== "undefined" &&
+    window.location.hostname === "www.felipe.solutions" &&
+    /^\/(produtos-e-servicos|projetos|obrigado)?\/?$/.test(window.location.pathname) &&
+    !/(access_token|refresh_token|code|token_hash)=/.test(location.search + location.hash)
+  );
+}
+export function startTags(choice: Choice) {
+  if (
+    !allowed() ||
+    (!choice.analytics && !choice.marketing) ||
+    import.meta.env["VITE_ENABLE_GTM"] !== "true" ||
+    document.getElementById("fm-gtm")
+  )
+    return;
+  window.dataLayer ??= [];
+  const granted = (ok: boolean) => (ok ? "granted" : "denied");
+  function command(..._args: unknown[]) {
+    window.dataLayer!.push(arguments as unknown as Record<string, unknown>);
+  }
+  command("consent", "default", {
+    analytics_storage: granted(choice.analytics),
+    ad_storage: granted(choice.marketing),
+    ad_user_data: granted(choice.marketing),
+    ad_personalization: granted(choice.marketing),
+  });
+  window.dataLayer.push({
+    "gtm.start": Date.now(),
+    event: "gtm.js",
+    fm_analytics: choice.analytics,
+    fm_marketing: choice.marketing,
+  });
+  const tag = document.createElement("script");
+  tag.id = "fm-gtm";
+  tag.async = true;
+  tag.src = "https://www.googletagmanager.com/gtm.js?id=GTM-WV8R8B68";
+  document.head.append(tag);
 }

@@ -1,3 +1,4 @@
+import { Verification } from "./verification";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle, Send } from "lucide-react";
@@ -34,6 +35,7 @@ export function LeadForm() {
   const [customChallenge, setCustomChallenge] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [slow, setSlow] = useState(false);
+  const [retry,setRetry]=useState(0);
   const [consent, setConsent] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const firstRef = useRef<HTMLFieldSetElement>(null);
@@ -129,7 +131,10 @@ export function LeadForm() {
           mainChallenge: challengeText,
           tools: data.getAll("tools").map(String),
           source: "landing-page-diagnostico",
-          pageUrl: window.location.href,
+          pageUrl: window.location.origin + window.location.pathname,
+          verification: String(data.get('cf-turnstile-response')||''),
+          consent,
+          website: String(data.get('website')||''),
           utm,
         },
       });
@@ -141,7 +146,7 @@ export function LeadForm() {
         // Fallback para estado de sucesso inline caso a navegação seja interrompida
       }
     } catch {
-      setStatus("error");
+      setRetry(v=>v+1);setStatus("error");
       trackFormEvent("diagnostic_form_error");
     } finally {
       submitting.current = false;
@@ -431,7 +436,7 @@ export function LeadForm() {
                   Autorizo o contato de Felipe Medeiros e o tratamento das informações fornecidas
                   para atendimento e diagnóstico comercial, conforme a{" "}
                   <a
-                    href={getSafeExternalUrl(settings.privacyUrl)}
+                    href={getSafeExternalUrl(settings.privacyUrl,"/privacidade.html")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-bold text-primary underline"
@@ -442,6 +447,8 @@ export function LeadForm() {
                 </span>
               </label>
             </fieldset>
+            <input type="text" hidden aria-hidden="true" tabIndex={-1} name="website" autoComplete="off"/>
+            {step===2 && <Verification key={retry}/>}
             {status === "error" && (
               <p role="alert" className="mt-5 rounded border border-destructive p-4 text-sm">
                 Não foi possível confirmar o envio. Seus dados foram mantidos. Tente novamente ou{" "}

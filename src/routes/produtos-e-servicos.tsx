@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/public-site";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, MessageCircle } from "lucide-react";
 import { Header, Footer } from "@/components/landing-page";
@@ -9,7 +10,7 @@ import { trackEvent } from "@/lib/analytics";
 const title = "Treinamento de Vendas, Consultoria e Automação | Felipe Medeiros";
 const description =
   "Treinamento de vendas, consultoria e mentoria de gestão. Implementação de DataCrazy, Manychat, GPT Maker e Google Agenda com Felipe Medeiros, partner DataCrazy.";
-const canonical = "https://felipe-medeiros.lovable.app/produtos-e-servicos";
+const canonical = `${SITE}/produtos-e-servicos`;
 
 export const Route = createFileRoute("/produtos-e-servicos")({
   staticData: { sitemap: true },

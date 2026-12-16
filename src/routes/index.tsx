@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/public-site";
 import { createFileRoute } from "@tanstack/react-router";
 import { faqItems, LandingPage } from "@/components/landing-page";
 
@@ -10,11 +11,14 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Transforme sua operação comercial com estratégia, IA e automação" },
       { property: "og:description", content: "Diagnóstico, implementação de CRM, agentes de IA, automações e treinamento para empresas que querem vender com mais organização e controle." },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://felipe-medeiros.lovable.app/" },
+      { property: "og:url", content: `${SITE}/` },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://felipe-medeiros.lovable.app/" }],
+    links: [{ rel: "canonical", href: `${SITE}/` }],
     scripts: [{
+      type: "application/ld+json",
+      children: JSON.stringify({"@context":"https://schema.org","@type":"Person",name:"Felipe Medeiros",url:SITE,knowsAbout:["Vendas","CRM","Automação comercial"]}),
+    }, {
       type: "application/ld+json",
       children: JSON.stringify({
         "@context": "https://schema.org",

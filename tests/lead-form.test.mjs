@@ -6,9 +6,11 @@ const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(ts.tran
 const optionsUrl = moduleUrl(readFileSync(new URL('../src/lib/form-options.ts', import.meta.url), 'utf8'));
 const options = await import(optionsUrl);
 const stubUrl = moduleUrl('export function getSupabaseClient() { throw new Error("Public form must not use Manager session"); } export function getPublicSupabaseClient() { return globalThis.testSupabase; }');
-const settingsUrl = moduleUrl(readFileSync(new URL('../src/lib/site-settings.ts', import.meta.url), 'utf8').replace('"./supabase"', JSON.stringify(stubUrl)).replace('"./form-options"', JSON.stringify(optionsUrl)));
+const framework = moduleUrl('export const createServerFn=()=>({validator:validate=>({handler:fn=>async ({data})=>fn({data:validate(data)})})})');
+const request = moduleUrl('export const getRequest=()=>({url:"https://www.felipe.solutions"}),getRequestIP=()=>null');
+const settingsUrl = moduleUrl(readFileSync(new URL('../src/lib/site-settings.ts', import.meta.url), 'utf8').replace('"@tanstack/react-start"',JSON.stringify(framework)).replace('"@tanstack/react-start/server"',JSON.stringify(request)).replace('"./lead-guard"',JSON.stringify(moduleUrl("export const takeSlot=()=>true"))).replace('import.meta.env["VITE_TURNSTILE_SITE_KEY"]','undefined').replace('"./supabase"' , JSON.stringify(stubUrl)).replace('"./form-options"', JSON.stringify(optionsUrl)));
 const { submitLead, settingsToRow, DEFAULT_SITE_SETTINGS } = await import(settingsUrl);
-const payload = { name:'Teste', company:'Empresa', role:'Gestor', whatsapp:'+5511999999999', email:'teste@example.com', segment:'Tecnologia', monthlyLeads:'Até 50', teamSize:'1 pessoa', mainChallenge:'Organizar a operação', tools:['CRM','WhatsApp'], source:'test',pageUrl:'https://example.com',utm:{utm_source:'test'} };
+const payload = { consent:true,name:'Teste', company:'Empresa', role:'Gestor', whatsapp:'+5511999999999', email:'teste@example.com', segment:'Tecnologia', monthlyLeads:'Até 50', teamSize:'1 pessoa', mainChallenge:'Organizar a operação', tools:['CRM','WhatsApp'], source:'test',pageUrl:'https://example.com',utm:{utm_source:'test'} };
 
 test('normaliza telefones e preserva DDI de países com o mesmo prefixo', () => {
   assert.equal(options.internationalPhone('BR','(11) 99999-9999'), '+5511999999999');
@@ -25,22 +27,24 @@ test('normaliza opções do Manager e oferece padrões para configurações anti
   const row = settingsToRow({...DEFAULT_SITE_SETTINGS,formRoles:[' Novo cargo ', 'Novo cargo']});
   assert.deepEqual(row.form_roles,['Novo cargo']);
 });
-test('salva ferramentas e retorna sem aguardar webhook lento; erro no banco nunca vira sucesso', async () => {
+test('salva ferramentas e envia webhook após salvar; erro no banco nunca vira sucesso', async () => {
   const originalFetch = globalThis.fetch;
+  process.env.LEAD_WEBHOOK_URL='https://example.com/webhook';
+  delete process.env.TURNSTILE_SECRET_KEY;
   let record, webhook;
   globalThis.testSupabase = {from: table => {assert.equal(table,'leads'); return {insert: async value => {record=value;return {error:null};}};}};
-  globalThis.fetch = (url, init) => { webhook = {url,init}; return new Promise(()=>{}); };
+  globalThis.fetch = (url, init) => { webhook = {url,init}; return Promise.resolve({ok:true}); };
   try {
-    await submitLead(payload,'https://example.com/webhook');
+    await submitLead({data:payload});
     assert.deepEqual(record.tools,['CRM','WhatsApp']);
     assert.equal(record.whatsapp,'+5511999999999');
-    assert.equal(webhook.init.keepalive,true);
+    assert.equal(webhook.init.method,'POST');
     assert.deepEqual(JSON.parse(webhook.init.body).tools,payload.tools);
     webhook = undefined;
     globalThis.testSupabase = {from:()=>({insert:async()=>({error:new Error('database unavailable')})})};
-    await assert.rejects(submitLead(payload,'https://example.com/webhook'), /database unavailable/);
+    await assert.rejects(submitLead({data:payload}), /database unavailable/);
     assert.equal(webhook,undefined);
-  } finally { globalThis.fetch=originalFetch; delete globalThis.testSupabase; }
+  } finally { delete process.env.LEAD_WEBHOOK_URL; globalThis.fetch=originalFetch; delete globalThis.testSupabase; }
 });
 
 test('banco sem coluna tools recebe todas as respostas pelo campo existente, sem perder ferramentas', async () => {
@@ -50,7 +54,7 @@ test('banco sem coluna tools recebe todas as respostas pelo campo existente, sem
     return {error:records.length===1 ? {code:'PGRST204',message:"Could not find the 'tools' column of 'leads' in the schema cache"} : null};
   }})};
   try {
-    await submitLead(payload,'');
+    await submitLead({data:payload});
     assert.equal(records.length,2);
     assert.equal('tools' in records[1],false);
     assert.equal(records[1].main_challenge,'Organizar a operação\n\nFerramentas atuais: CRM, WhatsApp');
@@ -61,7 +65,7 @@ test('não repete gravação em erro de permissão ou indisponibilidade', async 
   let calls = 0;
   globalThis.testSupabase = {from:()=>({insert:async()=>{calls++;return {error:{code:'42501',message:'permission denied'}};}})};
   try {
-    await assert.rejects(submitLead(payload,''));
+    await assert.rejects(submitLead({data:payload}));
     assert.equal(calls,1);
   } finally {delete globalThis.testSupabase;}
 });
@@ -77,4 +81,8 @@ test('conexão pública é reutilizada e não persiste nem renova sessão do Man
     assert.equal(configurations.length,1);
     assert.deepEqual(configurations[0].auth,{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'public-lead-form'});
   } finally {delete globalThis.testCreateClient;}
+});
+test('recusa falta de consentimento e campo armadilha',async()=>{
+ for(const extra of [{consent:false},{website:'spam'}])
+ await assert.rejects(submitLead({data:{...payload,...extra}}),/Revise/);
 });

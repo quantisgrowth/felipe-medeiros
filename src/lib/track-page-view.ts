@@ -56,6 +56,7 @@ export const recordPageView = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) => {
+    if (getRequestHost() !== "www.felipe.solutions") return;
     try {
       const ip = resolveClientIp();
       const ipHash = await hashIp(ip);
