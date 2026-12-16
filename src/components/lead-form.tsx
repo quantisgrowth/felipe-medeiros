@@ -170,7 +170,7 @@ export function LeadForm() {
     );
   }
   return (
-    <section id="diagnostico" className="section-space scroll-mt-24 bg-surface">
+    <section data-clarity-mask="true" id="diagnostico" className="section-space scroll-mt-24 bg-surface">
       <div className="container-shell grid gap-10 lg:grid-cols-[.7fr_1.3fr]">
         <div>
           <p className="eyebrow">Solicite uma análise</p>

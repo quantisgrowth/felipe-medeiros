@@ -39,6 +39,13 @@ export function installDirect(c: Config, list: Vendor[]) {
     w.gtag = function () {
       w.dataLayer!.push(arguments as unknown as Record<string, unknown>);
     };
+    const ads = list.includes("ads") ? "granted" : "denied";
+    w.gtag("consent", "default", {
+      analytics_storage: list.includes("ga") ? "granted" : "denied",
+      ad_storage: ads,
+      ad_user_data: ads,
+      ad_personalization: ads,
+    });
     w.gtag("js", new Date());
     for (const k of google) w.gtag("config", ids[k], { send_page_view: false });
     script("google", "https://www.googletagmanager.com/gtag/js?id=" + ids[google[0]!]);
@@ -58,6 +65,7 @@ export function installDirect(c: Config, list: Vendor[]) {
     f.version = "2.0";
     f.push = f;
     w.fbq = w._fbq = f;
+    f("set", "autoConfig", false, ids.meta);
     f("init", ids.meta);
     script("meta", "https://connect.facebook.net/en_US/fbevents.js");
   }

@@ -74,3 +74,32 @@ test("modo direto só conta lead após sucesso e separa PageView de conversão",
     delete globalThis.document;
   }
 });
+test("análise sem marketing nega publicidade antes de configurar o GA4", async () => {
+  const { installDirect } = await import("../src/lib/direct.ts");
+  const scripts = [];
+  globalThis.window = {};
+  globalThis.document = {
+    getElementById: () => null,
+    createElement: () => ({}),
+    head: { append: (s) => scripts.push(s) },
+  };
+  try {
+    const c = config();
+    c.mode = "direct";
+    installDirect(c, permitted(c, { analytics: true, marketing: false }));
+    assert.deepEqual(
+      scripts.map((s) => s.id),
+      ["fm-google", "fm-clarity"],
+    );
+    const [cmd, stage, permissions] = window.dataLayer[0];
+    assert.deepEqual([cmd, stage], ["consent", "default"]);
+    assert.equal(permissions.analytics_storage, "granted");
+    assert.equal(permissions.ad_storage, "denied");
+    assert.equal(permissions.ad_user_data, "denied");
+    assert.equal(permissions.ad_personalization, "denied");
+    assert.equal(window.dataLayer[2][2].send_page_view, false);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
