@@ -1,5 +1,5 @@
 import {Connections,IntegrationTabs} from "./integration-tabs";
-import {LayoutDashboard, Users, Send, FolderOpen, Images, ClipboardList, Search, Plug, Activity, ShieldCheck, UserPlus, KeyRound, ArrowRight} from "lucide-react";
+import {ChevronUp, ChevronDown, LayoutDashboard, Users, Send, FolderOpen, Images, ClipboardList, Search, Plug, Activity, ShieldCheck, UserPlus, KeyRound, ArrowRight} from "lucide-react";
 import {parseConfig,validate} from "../lib/integrations";
 import { DEFAULT_ROLES, DEFAULT_SEGMENTS, normalizeOptions } from "@/lib/form-options";
 import { useNavigate } from "@tanstack/react-router";
@@ -160,10 +160,10 @@ export function AdminDashboard() {
     if([settings.privacyUrl,settings.termsUrl].some(link=>link&&!/^https:\/\//i.test(link))){toast.error("Confira os links HTTPS em Privacidade.");return}
     if (
       ![settings.formRoles, settings.formSegments].every((options) =>
-        options.some((option) => option.trim()),
+        options.length > 0 && options.every((_,i)=>!optionError(options,i)),
       )
     ) {
-      toast.error("Inclua pelo menos um cargo e um segmento nas opções do formulário.");
+      openSection("formulario"); toast.error("Revise as opções vazias ou repetidas antes de salvar.");
       return;
     }
     setSaving(true);
@@ -271,27 +271,12 @@ export function AdminDashboard() {
             >
               <h2 className="text-xl font-bold">Opções do formulário de diagnóstico</h2>
               <p className="text-sm text-muted-foreground">
-                Adicione ou remova opções, uma por linha. Use o botão de salvar configurações ao
-                terminar. Pelo menos uma opção é necessária em cada lista.
+                Edite cada opção e use as setas para definir a ordem. Confira a prévia antes de clicar em “Salvar alterações”.
               </p>
-              <Field label="Cargos disponíveis">
-                <textarea
-                  required
-                  rows={12}
-                  className="form-control h-auto py-3"
-                  value={settings.formRoles.join("\n")}
-                  onChange={(e) => update("formRoles", e.target.value.split("\n"))}
-                />
-              </Field>
-              <Field label="Segmentos disponíveis">
-                <textarea
-                  required
-                  rows={12}
-                  className="form-control h-auto py-3"
-                  value={settings.formSegments.join("\n")}
-                  onChange={(e) => update("formSegments", e.target.value.split("\n"))}
-                />
-              </Field>
+              <div className="grid items-start gap-5 xl:grid-cols-2">
+                <OptionList title="Cargos" noun="cargo" items={settings.formRoles} change={v=>update("formRoles",v)}/>
+                <OptionList title="Segmentos" noun="segmento" items={settings.formSegments} change={v=>update("formSegments",v)}/>
+              </div>
             </TabsContent>
 
             <TabsContent
@@ -1601,4 +1586,73 @@ function ProjectsManager() {
       </Dialog>
     </div>
   );
+}
+
+function optionError(items: string[], index: number) {
+  const key = (s: string) => s.trim().replace(/\s+/g," ").normalize("NFC").toLocaleLowerCase("pt-BR");
+  const value = key(items[index]);
+  if (!value) return "Preencha ou remova esta opção.";
+  const first = items.findIndex(item => key(item) === value);
+  return first === index ? "" : "Repete a opção " + (first+1) + ".";
+}
+
+function OptionList({title, noun, items, change}:{
+  title:string; noun:string; items:string[]; change:(next:string[])=>void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const errors = items.map((_,i)=>optionError(items,i));
+  const preview = items.filter((_,i)=>!errors[i]).map(s=>s.trim());
+  function apply(next:string[], index:number) {
+    change(next);
+    requestAnimationFrame(()=>root.current?.querySelectorAll("input")[index]?.focus());
+  }
+  function add(){
+    const blank=items.findIndex(x=>!x.trim());
+    if(blank>=0){root.current?.querySelectorAll("input")[blank]?.focus();return;}
+    const pos=items.at(-1)?.trim().toLowerCase()==="outro"?items.length-1:items.length;
+    const next=items.slice();
+    next.splice(pos,0,"");
+    apply(next,pos);
+  }
+  function move(i:number,j:number){
+    const next=items.slice();
+    [next[i],next[j]]=[next[j],next[i]];
+    apply(next,j);
+  }
+  const action="grid size-8 shrink-0 place-items-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-25 focus-visible:ring-2";
+  return <div ref={root} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="bg-slate-50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold text-[#102a43]">{title} <span className="ml-1 rounded-full bg-slate-200 px-2 py-1 text-xs">{items.length}</span></h3>
+        <Button type="button" size="sm" onClick={add}><Plus className="size-4"/>Adicionar {noun}</Button>
+      </div>
+      <label className="mt-4 block text-xs font-semibold text-slate-600">Prévia no formulário
+        <select key={JSON.stringify(preview)} defaultValue="" className="mt-1 block w-full min-w-0 rounded-lg border bg-white p-2 text-sm font-normal">
+          <option disabled value="">Selecione uma opção</option>
+          {preview.map(v=><option key={v}>{v}</option>)}
+        </select>
+      </label>
+    </div>
+    <ol className="divide-y border-t">
+      {items.map((value,i)=>{
+        const name=noun+" "+(i+1);
+        return <li key={i} className="px-2 py-2 focus-within:bg-amber-50/50">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="w-6 text-center text-xs tabular-nums text-slate-500">{i+1}</span>
+            <input type="text" aria-label={name} aria-invalid={!!errors[i]} value={value}
+              className="min-w-0 flex-1 basis-40 rounded-md border px-2 py-2 text-sm aria-invalid:border-red-500 focus:ring-2 focus:ring-[#c5a570]"
+              onChange={e=>change(items.map((s,j)=>i===j?e.target.value:s))}
+              onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}}
+              onPaste={e=>{if(/[\r\n]/.test(e.clipboardData.getData("text").trim())){e.preventDefault();toast.error("Cole apenas uma opção por vez.");}}}/>
+            <div className="ml-auto flex">
+              <button type="button" className={action} aria-label={"Subir "+name} title="Subir" disabled={!i} onClick={()=>move(i,i-1)}><ChevronUp className="size-4"/></button>
+              <button type="button" className={action} aria-label={"Descer "+name} title="Descer" disabled={i===items.length-1} onClick={()=>move(i,i+1)}><ChevronDown className="size-4"/></button>
+              <button type="button" className={action+" hover:text-red-700"} aria-label={"Remover "+name} title="Remover" disabled={items.length===1} onClick={()=>{if(!value.trim()||window.confirm("Remover “"+value+"” da lista?"))apply(items.filter((_,j)=>i!==j),Math.min(i,items.length-2));}}><Trash2 className="size-4"/></button>
+            </div>
+          </div>
+          {errors[i]&&<p role="alert" className="ml-7 text-xs text-red-700">{errors[i]}</p>}
+        </li>
+      })}
+    </ol>
+  </div>;
 }
