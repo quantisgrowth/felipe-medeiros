@@ -18,6 +18,7 @@ export function Preferences({ path }: { path: string }) {
   const settings = useSiteSettings();
   const c = parseConfig(settings.integrations);
   const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState(false);
   const [choice, setChoice] = useState(none);
   const [saved, setSaved] = useState<Choice | null>(null);
   const last = useRef("");
@@ -103,10 +104,10 @@ export function Preferences({ path }: { path: string }) {
   return (
     <aside
       aria-label="Preferências de cookies"
-      className="fixed bottom-3 left-3 z-50 max-h-[80dvh] w-[min(28rem,calc(100vw-1.5rem))] overflow-auto rounded-2xl border bg-white p-5 text-sm leading-relaxed text-slate-900 shadow-xl"
+      className="fixed bottom-3 left-3 sm:left-auto sm:right-3 z-50 max-h-[80dvh] w-[min(26rem,calc(100vw-1.5rem))] overflow-auto rounded-2xl border bg-white p-4 text-sm leading-relaxed text-slate-900 shadow-xl"
     >
-      <h2 className="font-serif text-xl">Sua privacidade</h2>
-      <p className="my-2">{c.message}</p>
+      <p className="mb-2">{c.message}</p>
+      <button type="button" className="mr-4 font-semibold underline" aria-expanded={custom} onClick={() => setCustom(!custom)}>Personalizar cookies</button>
       <a
         className="underline"
         href={getSafeExternalUrl(settings.privacyUrl, "/privacidade.html")}
@@ -115,7 +116,7 @@ export function Preferences({ path }: { path: string }) {
       >
         Política de privacidade
       </a>
-      <div className="my-3 grid gap-2">
+      <div hidden={!custom}><div className="my-3 grid gap-2">
         {(["analytics", "marketing"] as const)
           .filter((k) => c[k])
           .map((k) => (
@@ -130,12 +131,12 @@ export function Preferences({ path }: { path: string }) {
                 : "Marketing e remarketing"}
             </label>
           ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {["Recusar opcionais", "Aceitar todos", "Salvar escolhas"].map((label, i) => (
+      </div></div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {["Recusar opcionais", "Aceitar todos", "Salvar escolhas"].slice(0,custom ? 3 : 2).map((label, i) => (
           <button
             key={label}
-            className="rounded-lg border border-slate-500 px-3 py-2 hover:bg-slate-100"
+            className="rounded-lg border border-slate-500 px-2 py-2 text-xs hover:bg-slate-100"
             onClick={() =>
               save([none, { analytics: c.analytics, marketing: c.marketing }, choice][i] ?? none)
             }
