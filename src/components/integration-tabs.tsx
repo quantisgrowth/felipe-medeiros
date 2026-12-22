@@ -52,7 +52,7 @@ function Toggle({
     </label>
   );
 }
-function Connections() {
+export function Connections() {
   const [state, setState] = useState<Awaited<ReturnType<typeof serverStatus>>>();
   const [rows, setRows] = useState<Delivery[]>([]);
   const [status, setStatus] = useState("Consultando…");
