@@ -1,4 +1,5 @@
-import {IntegrationTabs} from "./integration-tabs";
+import {Connections,IntegrationTabs} from "./integration-tabs";
+import {LayoutDashboard, Users, Send, FolderOpen, Images, ClipboardList, Search, Plug, Activity, ShieldCheck, UserPlus, KeyRound, ArrowRight} from "lucide-react";
 import {parseConfig,validate} from "../lib/integrations";
 import { DEFAULT_ROLES, DEFAULT_SEGMENTS, normalizeOptions } from "@/lib/form-options";
 import { useNavigate } from "@tanstack/react-router";
@@ -37,7 +38,39 @@ import {
 
 type LoadState = "unavailable" | "checking" | "ready" | "unauthenticated";
 
+const navigation = [
+  ["Visão geral", [
+    ["metricas", "Dashboard", LayoutDashboard],
+    ["leads", "Leads", Users],
+    ["crm", "Entregas do CRM", Send],
+  ]],
+  ["Site", [
+    ["conteudo", "Conteúdo", FileText],
+    ["projetos", "Projetos e materiais", FolderOpen],
+    ["fotos", "Fotos", Images],
+    ["formulario", "Formulário", ClipboardList],
+  ]],
+  ["Marketing", [
+    ["seo", "SEO", Search],
+    ["tags", "Integrações", Plug],
+    ["events", "Eventos e conversões", Activity],
+  ]],
+  ["Configurações", [
+    ["privacy", "Privacidade e segurança", ShieldCheck],
+    ["equipe", "Equipe", UserPlus],
+    ["seguranca", "Senha", KeyRound],
+  ]],
+] as const;
+const sections = navigation.flatMap<readonly [string,string,typeof FileText]>(([,items]) => items);
+const editable = new Set(["conteudo","fotos","formulario","seo","tags","events","privacy"]);
+
 export function AdminDashboard() {
+  const [section,setSection] = useState("metricas");
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  function openSection(next:string) {
+    setSection(next);
+    requestAnimationFrame(()=>{titleRef.current?.focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"});});
+  }
   const navigate = useNavigate();
   const supabase = getSupabaseClient();
   const [loadState, setLoadState] = useState<LoadState>("checking");
@@ -166,37 +199,42 @@ export function AdminDashboard() {
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 py-10 md:px-8">
-      <div className="mx-auto max-w-4xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="eyebrow">Admin</p>
-            <h1 className="text-2xl font-bold text-foreground">Configurações do site</h1>
-            {userEmail && (
-              <p className="mt-1 text-sm text-muted-foreground">Logado como {userEmail}</p>
-            )}
+    <main className="min-h-screen bg-[#f5f6f8] text-slate-900">
+      <Tabs value={section} onValueChange={openSection} orientation="vertical" activationMode="manual" className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside className="bg-[#0b2034] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
+          <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4 lg:py-6">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#ccad7b]/50 font-serif text-lg text-[#e1c28c]">FM</span>
+            <div><p className="font-semibold">Felipe Medeiros</p><p className="text-[10px] tracking-[.18em] uppercase text-[#d3b681]">Administração</p></div>
+            <button type="button" onClick={handleSignOut} className="ml-auto p-2 lg:hidden" aria-label="Sair"><LogOut className="size-5"/></button>
           </div>
-          <Button variant="outline" onClick={handleSignOut}>
-            <LogOut className="mr-2 size-4" /> Sair
-          </Button>
-        </div>
-
-        <Tabs defaultValue="conteudo" className="mt-8">
-          <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
-            <TabsTrigger value="conteudo">Conteúdo</TabsTrigger>
-            <TabsTrigger value="projetos">Projetos & Materiais</TabsTrigger>
-            <TabsTrigger value="formulario">Formulário</TabsTrigger>
-            <TabsTrigger value="fotos">Fotos</TabsTrigger>
-            <TabsTrigger value="seo">SEO</TabsTrigger>
-            <TabsTrigger value="tags">Integrações</TabsTrigger>
-            <TabsTrigger value="events">Eventos e conversões</TabsTrigger>
-            <TabsTrigger value="privacy">Privacidade e segurança</TabsTrigger>
-            <TabsTrigger value="leads">Leads</TabsTrigger>
-            <TabsTrigger value="metricas">Métricas</TabsTrigger>
-            <TabsTrigger value="equipe">Equipe</TabsTrigger>
-            <TabsTrigger value="seguranca">Senha</TabsTrigger>
+          <div className="px-4 pb-4 lg:hidden">
+            <select aria-label="Módulo do painel" className="w-full rounded-lg border border-white/20 bg-[#162f48] p-3 text-base" value={section} onChange={e=>openSection(e.target.value)}>
+            {navigation.map(([group,items])=><optgroup key={group} label={group}>{items.map(([key,label])=><option key={key} value={key}>{label}</option>)}</optgroup>)}
+            </select>
+          </div>
+          <TabsList aria-label="Módulos do painel" className="hidden h-auto w-full flex-col items-stretch justify-start gap-1 rounded-none bg-transparent px-3 pb-6 lg:flex">
+            {navigation.map(([group,items])=><div key={group} role="presentation">
+              <p className="mb-2 mt-5 px-3 text-[10px] font-bold uppercase tracking-[.17em] text-[#cbb28a]">{group}</p>
+              {items.map(([key,label,Icon])=><TabsTrigger key={key} value={key} className="my-0.5 flex w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/10 data-[state=active]:bg-[#e2c697] data-[state=active]:text-[#0b2034]">
+                <Icon className="size-4 shrink-0"/>{label}
+              </TabsTrigger>)}
+            </div>)}
           </TabsList>
-
+          <div className="mt-auto hidden border-t border-white/10 p-5 lg:block">
+            <p className="truncate text-xs text-slate-300">{userEmail}</p>
+            <button type="button" onClick={handleSignOut} className="mt-3 flex items-center gap-2 text-sm hover:underline"><LogOut className="size-4"/> Sair</button>
+          </div>
+        </aside>
+        <div className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-12 sm:px-7 xl:px-10">
+          <header className="flex flex-wrap items-center justify-between gap-3 py-6 sm:py-8">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{navigation.find(([,items])=>items.some(([key])=>key===section))?.[0]}</p>
+              <h1 ref={titleRef} tabIndex={-1} className="mt-1 text-2xl font-bold tracking-tight outline-none sm:text-3xl">{sections.find(([key])=>key===section)?.[1]}</h1>
+            </div>
+            <Button variant="outline" asChild><a href="/" target="_blank" rel="noreferrer">Ver site <ExternalLink className="size-4"/></a></Button>
+          </header>
+          <div className="[&_[role=tabpanel]]:min-w-0 [&_[role=tabpanel]]:rounded-2xl [&_[role=tabpanel]]:border-slate-200 [&_[role=tabpanel]]:bg-white [&_[role=tabpanel]]:shadow-sm max-sm:[&_[role=tabpanel]]:p-4">
+          <TabsContent value="crm" className="border p-6"><Connections /></TabsContent>
           <form onSubmit={handleSave}>
             <TabsContent
               value="conteudo"
@@ -316,11 +354,13 @@ export function AdminDashboard() {
                 />
               </Field>
             </>}/>
+            {editable.has(section) && (
             <div className="sticky bottom-4 mt-6 flex justify-end">
               <Button type="submit" size="lg" className="button-gold shadow-lg" disabled={saving}>
                 {saving ? "Salvando…" : "Salvar alterações"}
               </Button>
             </div>
+            )}
           </form>
 
           <TabsContent value="projetos" className="rounded-lg border border-border bg-surface p-6">
@@ -331,8 +371,18 @@ export function AdminDashboard() {
             <LeadsList />
           </TabsContent>
 
-          <TabsContent value="metricas" className="rounded-lg border border-border bg-surface p-6">
-            <PageViewMetrics />
+          <TabsContent value="metricas" className="space-y-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(["leads","crm"] as const).map(key=>{
+                const Icon=key==="leads"?Users:Send;
+                return <button type="button" key={key} onClick={()=>openSection(key)} className="flex items-center gap-4 rounded-xl bg-[#102a43] p-5 text-left text-white hover:bg-[#193b5a]">
+                  <Icon className="size-5 shrink-0 text-[#e2c697]"/>
+                  <span><strong className="block">{key==="leads"?"Solicitações recebidas":"Entregas do CRM"}</strong><span className="text-sm text-slate-300">{key==="leads"?"Consultar leads e notificações":"Verificar o webhook e as falhas"}</span></span>
+                  <ArrowRight className="ml-auto size-4 shrink-0"/>
+                </button>
+              })}
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><PageViewMetrics /></div>
           </TabsContent>
 
           <TabsContent value="equipe" className="rounded-lg border border-border bg-surface p-6">
@@ -342,8 +392,9 @@ export function AdminDashboard() {
           <TabsContent value="seguranca" className="rounded-lg border border-border bg-surface p-6">
             <ChangePassword />
           </TabsContent>
-        </Tabs>
-      </div>
+          </div>
+        </div>
+      </Tabs>
     </main>
   );
 }
@@ -742,14 +793,24 @@ function isoDateDaysAgo(days: number) {
 
 function PageViewMetrics() {
   const supabase = getSupabaseClient();
+  const [leadCount,setLeadCount]=useState<number|null|undefined>();
   const [stats, setStats] = useState<PageViewStats | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [startDate, setStartDate] = useState(isoDateDaysAgo(30));
+  const [startDate, setStartDate] = useState(isoDateDaysAgo(29));
   const [endDate, setEndDate] = useState(isoDateDaysAgo(0));
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setStats(null);
+      setErrorMessage(null);
+      setLeadCount(undefined);
+      if(!startDate || !endDate || startDate>endDate){setErrorMessage("Selecione um período válido.");return;}
+      const until = new Date(endDate+"T00:00:00Z");
+      until.setUTCDate(until.getUTCDate()+1);
+      void supabase.from("leads").select("created_at",{count:"exact",head:true})
+        .gte("created_at",startDate+"T00:00:00Z").lt("created_at",until.toISOString())
+        .then(({count,error})=>{if(active)setLeadCount(error?null:count);});
       const { data, error } = await supabase.rpc("get_page_view_stats", {
         p_start: `${startDate}T00:00:00Z`,
         p_end: `${endDate}T23:59:59Z`,
@@ -768,15 +829,15 @@ function PageViewMetrics() {
   }, [supabase, startDate, endDate]);
 
   function setRange(days: number) {
-    setStartDate(isoDateDaysAgo(days));
+    setStartDate(isoDateDaysAgo(days-1));
     setEndDate(isoDateDaysAgo(0));
   }
 
   return (
     <div>
-      <h2 className="text-lg font-bold text-foreground">Visitas ao site</h2>
+      <h2 className="text-lg font-bold text-foreground">Desempenho do site</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Impressões = quantas vezes o site foi aberto. Visitantes únicos = quantos IPs diferentes
+        Período em UTC. Impressões = quantas vezes o site foi aberto. Visitantes únicos = quantos IPs diferentes
         entraram (contamos por um hash do IP, não guardamos o IP em texto puro).
       </p>
 
@@ -808,7 +869,7 @@ function PageViewMetrics() {
             onChange={(e) => setEndDate(e.target.value)}
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setRange(7)}>
             7 dias
           </Button>
@@ -819,7 +880,7 @@ function PageViewMetrics() {
             90 dias
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => setRange(3650)}>
-            Tudo
+            10 anos
           </Button>
         </div>
       </div>
@@ -834,7 +895,8 @@ function PageViewMetrics() {
 
       {stats && (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <div className="rounded-lg bg-[#112d47] p-4 text-white"><p className="text-2xl font-bold">{leadCount===undefined?"…":leadCount===null?"—":leadCount.toLocaleString("pt-BR")}</p><p className="mt-1 text-xs text-slate-200">{leadCount===null?"Leads indisponíveis":"Leads no período"}</p></div>
             <StatCard label="Impressões (período)" value={stats.total_views} />
             <StatCard label="Visitantes únicos (período)" value={stats.unique_visitors} />
             <StatCard label="Impressões hoje" value={stats.views_today} />
@@ -885,7 +947,7 @@ function PageViewMetrics() {
                     {stats.daily.map((row) => (
                       <tr key={row.day} className="border-b border-border/60">
                         <td className="py-2 pr-4 whitespace-nowrap text-muted-foreground">
-                          {new Date(row.day).toLocaleDateString("pt-BR")}
+                          {new Date(row.day).toLocaleDateString("pt-BR",{timeZone:"UTC"})}
                         </td>
                         <td className="py-2 pr-4 font-medium text-foreground">{row.views}</td>
                         <td className="py-2 pr-4">{row.unique_visitors}</td>
