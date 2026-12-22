@@ -1,6 +1,6 @@
 import { SITE } from "@/lib/public-site";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   Bot,
@@ -10,11 +10,9 @@ import {
   ExternalLink,
   Eye,
   FileText,
-  Filter,
   Layers,
   MessageCircle,
   Play,
-  Search,
   Sparkles,
   Workflow,
   X,
@@ -27,14 +25,12 @@ import { trackEvent } from "@/lib/analytics";
 import { ProjectContentRenderer } from "@/components/project-demos";
 import {
   DEFAULT_PROJECTS,
-  fetchProjects,
   type Project,
-  type ProjectCategory,
 } from "@/lib/projects";
 
-const title = "Projetos, Ferramentas com IA e Diagnósticos | Felipe Medeiros";
+const title = "Ferramentas de diagnóstico comercial | Felipe Medeiros";
 const description =
-  "Explore ferramentas interativas, diagnósticos comerciais, agentes de IA e materiais práticos desenvolvidos por Felipe Medeiros para operações de vendas.";
+  "Estime as perdas do seu funil de vendas e avalie a maturidade da sua operação comercial com duas ferramentas interativas.";
 const canonical = `${SITE}/projetos`;
 
 export const Route = createFileRoute("/projetos")({
@@ -55,40 +51,14 @@ export const Route = createFileRoute("/projetos")({
   component: ProjectsPage,
 });
 
-const CATEGORIES: { id: ProjectCategory; label: string }[] = [
-  { id: "todos", label: "Todos" },
-  { id: "ia", label: "Agentes & IA" },
-  { id: "diagnostico", label: "Diagnósticos & Calculadoras" },
-  { id: "playbook", label: "Playbooks & Guias" },
-  { id: "crm", label: "CRM & Automação" },
-  { id: "web", label: "Web & LPs" },
-];
+// Demonstrações públicas independentes do catálogo de clientes.
+const tools = DEFAULT_PROJECTS.filter(({id}) =>
+  id === "calc-vazamento" || id === "matriz-maturidade"
+);
 
 export function ProjectsPage() {
   const settings = useSiteSettings();
-  const [projects, setProjects] = useState<Project[]>(DEFAULT_PROJECTS);
-  const [loading, setLoading] = useState(true);
-  const [category, setCategory] = useState<ProjectCategory>("todos");
-  const [search, setSearch] = useState("");
   const [activeProject, setActiveProject] = useState<Project | null>(null);
-
-  // Carrega projetos do Supabase com fallback seguro
-  useEffect(() => {
-    fetchProjects().then((items) => {
-      setProjects(items);
-      setLoading(false);
-    });
-  }, []);
-
-  const filteredProjects = projects.filter((p) => {
-    const matchCategory = category === "todos" || p.category === category;
-    const matchSearch =
-      search.trim() === "" ||
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.description.toLowerCase().includes(search.toLowerCase()) ||
-      p.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()));
-    return matchCategory && matchSearch;
-  });
 
   function getCategoryBadge(cat: Project["category"]) {
     switch (cat) {
@@ -113,80 +83,23 @@ export function ProjectsPage() {
         <section className="relative overflow-hidden bg-deep pb-16 pt-24 text-inverse sm:pt-32">
           <div className="editorial-grid pointer-events-none absolute inset-0 opacity-15" aria-hidden="true" />
           <div className="container-shell relative z-10">
-            <span className="eyebrow block">Showcase & Aplicações Práticas</span>
+            <span className="eyebrow block">Ferramentas interativas</span>
             <h1 className="page-title text-inverse">
-              Projetos, ferramentas de IA e{" "}
-              <em className="editorial-emphasis font-serif">diagnósticos comerciais.</em>
+              Onde sua equipe pode{" "}
+              <em className="editorial-emphasis font-serif">recuperar vendas?</em>
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-inverse-muted sm:text-lg sm:leading-8">
-              Explore ferramentas interativas, PDFs de diagnósticos estratégicos e esteiras de automação
-              desenvolvidas para acelerar vendas e organizar operações comerciais.
+              Simule o impacto de respostas demoradas ou avalie como sua equipe acompanha as oportunidades. As estimativas dependem dos dados que você informar.
             </p>
 
-            {/* Barra de Filtros e Busca */}
-            <div className="mt-10 flex flex-col gap-4 border-t border-inverse/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              {/* Categorias */}
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((c) => {
-                  const isActive = category === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        setCategory(c.id);
-                        trackEvent("cta_whatsapp_click", { action: "filter_project", category: c.id });
-                      }}
-                      className={`cursor-pointer rounded-full px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
-                        isActive
-                          ? "bg-gold text-primary shadow-xs"
-                          : "bg-inverse/10 text-inverse-muted hover:bg-inverse/15 hover:text-inverse"
-                      }`}
-                    >
-                      {c.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Input de Busca */}
-              <div className="relative min-w-[240px]">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-inverse-muted" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por ferramenta ou tag..."
-                  className="h-10 w-full rounded-lg border border-inverse/20 bg-inverse/5 pl-9 pr-3 text-xs text-inverse placeholder-inverse-muted outline-none transition-colors focus:border-gold"
-                />
-              </div>
-            </div>
           </div>
         </section>
 
         {/* Grid de Projetos */}
         <section className="section-space bg-surface">
           <div className="container-shell">
-            {filteredProjects.length === 0 ? (
-              <div className="rounded-xl border border-border bg-background p-12 text-center">
-                <p className="text-lg font-bold text-foreground">Nenhum projeto encontrado</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Tente alterar os filtros ou o termo de busca.
-                </p>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setCategory("todos");
-                    setSearch("");
-                  }}
-                  className="mt-6"
-                >
-                  Limpar filtros
-                </Button>
-              </div>
-            ) : (
-              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredProjects.map((project) => {
+              <div className="grid gap-7 md:grid-cols-2">
+                {tools.map((project) => {
                   const badge = getCategoryBadge(project.category);
                   const Icon = badge.icon;
                   const isPdf = project.contentType === "pdf";
@@ -249,10 +162,6 @@ export function ProjectsPage() {
                           <Button
                             onClick={() => {
                               setActiveProject(project);
-                              trackEvent("cta_whatsapp_click", {
-                                action: "open_project_demo",
-                                title: project.title,
-                              });
                             }}
                             className="button-gold flex-1 gap-2 text-xs font-bold"
                           >
@@ -272,7 +181,6 @@ export function ProjectsPage() {
                   );
                 })}
               </div>
-            )}
           </div>
         </section>
 
