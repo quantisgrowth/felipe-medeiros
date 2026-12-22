@@ -337,7 +337,7 @@ export function LeadForm() {
               <div className="grid gap-5 sm:grid-cols-2">
                 {select("Cargo", "role", settings.formRoles)}
                 {select("Segmento", "segment", settings.formSegments)}
-                {select("Volume aproximado de leads", "monthly_leads", [
+                {select("Volume aproximado de leads por mês", "monthly_leads", [
                   "Até 50",
                   "De 51 a 200",
                   "De 201 a 500",
