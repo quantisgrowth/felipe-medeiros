@@ -9,7 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 
 const title = "Treinamento de Vendas, Consultoria e Automação | Felipe Medeiros";
 const description =
-  "Treinamento de vendas, consultoria e mentoria de gestão. Implementação de DataCrazy, Manychat, GPT Maker e Google Agenda com Felipe Medeiros, partner DataCrazy.";
+  "Treinamento de vendas, consultoria, mentoria de gestão e implementação de CRM, agentes de IA e automações comerciais com Felipe Medeiros.";
 const canonical = `${SITE}/produtos-e-servicos`;
 
 export const Route = createFileRoute("/produtos-e-servicos")({
@@ -94,22 +94,22 @@ const products = [
 ];
 const services = [
   {
-    name: "DataCrazy",
-    tag: "Partner DataCrazy",
+    name: "CRM comercial",
+    tag: "Gestão de oportunidades",
     text: "Implementação do CRM para organizar contatos, funil, etapas e rotina comercial conforme o processo da empresa.",
   },
   {
-    name: "Manychat",
+    name: "Atendimento automatizado",
     tag: "Automação de conversas",
     text: "Implementação de fluxos de conversa e automações para apoiar o atendimento e o relacionamento nos canais definidos no projeto.",
   },
   {
-    name: "GPT Maker",
+    name: "Qualificação com IA",
     tag: "Agentes de IA",
     text: "Implementação de agentes de inteligência artificial com orientações e fluxos alinhados às necessidades do atendimento.",
   },
   {
-    name: "Google Agenda",
+    name: "Agenda integrada",
     tag: "Organização de agendamentos",
     text: "Configuração de agendas e fluxos de agendamento para organizar compromissos e a rotina de atendimento.",
   },
@@ -176,7 +176,6 @@ function ProductsAndServices() {
                   Da conversa comercial à organização da operação, escolha o apoio que faz sentido
                   para o seu momento.
                 </p>
-                <p className="mt-5 text-sm font-bold text-inverse">Partner DataCrazy</p>
               </aside>
             </div>
             <div className="mt-9 flex flex-wrap gap-4">

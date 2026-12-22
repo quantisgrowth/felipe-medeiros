@@ -176,11 +176,10 @@ export function LeadForm() {
           <p className="eyebrow">Solicite uma análise</p>
           <h2 className="section-title">Vamos entender seu momento.</h2>
           <p className="mt-6 text-lg leading-8 text-muted-foreground">
-            Primeiro, seus dados e os da empresa. Depois, algumas perguntas para preparar uma
-            conversa mais útil para o seu negócio.
+            Informe seus dados de contato. Na segunda etapa, conte como sua equipe trabalha hoje.
           </p>
           <p className="mt-6 leading-7 text-muted-foreground">
-            Após o envio, entraremos em contato pelo WhatsApp para combinar o diagnóstico.
+            Depois do envio, vou chamar você pelo WhatsApp para combinar uma conversa de 30 minutos.
           </p>
         </div>
         {status === "success" ? (
@@ -266,7 +265,6 @@ export function LeadForm() {
                     className="form-control"
                   />
                 </label>
-                {select("Cargo", "role", settings.formRoles)}
                 <div>
                   <label htmlFor="lead-phone" className="form-label">
                     WhatsApp
@@ -332,12 +330,13 @@ export function LeadForm() {
                     className="form-control"
                   />
                 </label>
-                {select("Segmento", "segment", settings.formSegments)}
               </div>
             </fieldset>
             <fieldset hidden={step !== 2} disabled={status === "loading"}>
               <legend className="sr-only">Qualificação da operação</legend>
               <div className="grid gap-5 sm:grid-cols-2">
+                {select("Cargo", "role", settings.formRoles)}
+                {select("Segmento", "segment", settings.formSegments)}
                 {select("Volume aproximado de leads", "monthly_leads", [
                   "Até 50",
                   "De 51 a 200",
@@ -353,7 +352,7 @@ export function LeadForm() {
               </div>
               <fieldset className="mt-7">
                 <legend className="form-label">
-                  Quais ferramentas você já conta hoje na sua operação?
+                  Quais ferramentas você usa hoje na operação?
                 </legend>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Marque todas que utiliza. Se ainda não usa nenhuma, deixe em branco.

@@ -9,7 +9,6 @@ import {
   CircleAlert,
   Database,
   Linkedin,
-  Mail,
   Menu,
   MessageCircle,
   Network,
@@ -35,11 +34,9 @@ import { SitePhoto } from "@/components/site-photo";
 
 const navItems = [
   ["Sobre", "sobre"],
-  ["Produtos e serviços", "/produtos-e-servicos"],
-  ["Projetos", "/projetos"],
-  ["Solução", "solucao"],
-  ["Como funciona", "como-funciona"],
-  ["Implantação", "implantacao"],
+  ["Serviços", "/produtos-e-servicos"],
+  ["Ferramentas", "/projetos"],
+  ["Como funciona", "implantacao"],
   ["FAQ", "faq"],
 ] as const;
 const problems = [
@@ -69,7 +66,7 @@ const problems = [
   ],
 ] as const;
 const authorityItems = [
-  [Target, "Estratégia comercial"],
+  [Target, "17+ anos em vendas"],
   [Database, "CRM e processos"],
   [BrainCircuit, "Inteligência artificial"],
   [Workflow, "Automação e integração"],
@@ -292,7 +289,7 @@ export function Header() {
       <div className="container-shell grid h-16 sm:h-20 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 xl:grid-cols-[auto_1fr_auto]">
         <a href="/#inicio" className="min-w-0" aria-label="Felipe Medeiros — início">
           <span className="block truncate text-base font-bold text-inverse">Felipe Medeiros</span>
-          <span className="block truncate text-[10px] font-semibold uppercase text-inverse-muted">
+          <span className="hidden sm:block truncate text-[10px] font-semibold uppercase text-inverse-muted">
             Vendas • Estratégia • Automação
           </span>
         </a>
@@ -311,7 +308,7 @@ export function Header() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-2">
-          <Button asChild className="button-gold hidden px-3 min-[360px]:inline-flex sm:px-6">
+          <Button asChild className="button-gold hidden max-sm:!px-3 min-[360px]:inline-flex sm:px-6">
             <a href="/#diagnostico">
               <span className="sm:hidden">Diagnóstico</span>
               <span className="hidden sm:inline">Solicitar diagnóstico</span>
@@ -368,24 +365,24 @@ export function Hero() {
       </div>
       <div className="container-shell relative grid items-start gap-12 pb-14 pt-24 sm:pt-28 lg:min-h-[680px] lg:grid-cols-[1.08fr_.92fr] lg:pb-16 lg:pt-28">
         <div className="relative z-10 max-w-3xl">
-          <p className="eyebrow">Consultoria comercial • Treinamento • Automação</p>
+          <p className="eyebrow">Consultoria comercial • Treinamento • Tecnologia</p>
           <h1 className="page-title text-inverse">
-            Organizo sua operação comercial para vender com{" "}
-            <Emphasis>mais controle e previsibilidade.</Emphasis>
+            Estratégia comercial e IA para{" "}
+            <Emphasis>vender com mais previsibilidade.</Emphasis>
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-8 text-inverse-muted">
-            Identifico gargalos, treino sua equipe e implemento processos, CRM, inteligência
-            artificial e automações para reduzir perdas e dar visibilidade ao funil.
+            Uso mais de 17 anos de experiência em vendas para ajudar sua equipe a responder mais rápido, acompanhar propostas e identificar onde perde negócios. Integro CRM e automações à rotina comercial.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-wrap items-center gap-4">
             <Button asChild size="lg" className="button-gold">
               <a href="#diagnostico">
-                Agendar diagnóstico de 30 minutos <ArrowRight />
+                Solicitar diagnóstico <ArrowRight />
               </a>
             </Button>
+            <a href="/projetos" className="font-semibold text-inverse underline underline-offset-4">Testar ferramentas</a>
           </div>
           <p className="mt-5 flex items-start gap-2 text-sm text-inverse-muted">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold" /> Atendimento direto com
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold" /> Conversa de 30 minutos com
             Felipe Medeiros.
           </p>
         </div>
@@ -443,7 +440,7 @@ export function AuthorityBar() {
           ))}
         </div>
         <p className="mt-8 border-t border-border pt-6 text-center text-sm font-medium text-muted-foreground">
-          Da análise à implementação, com um único responsável pela transformação.
+          Acompanho sua equipe desde o diagnóstico até a implantação.
         </p>
       </div>
     </section>
@@ -721,9 +718,9 @@ export function About() {
   const indicators = [
     "17+ anos de experiência comercial multissetorial",
     "Experiência em vendas e liderança",
-    "Partner DataCrazy",
-    "Agentes de IA com GPT Maker",
-    "Automações com n8n",
+    "Implantação de CRM",
+    "Agentes de IA para atendimento",
+    "Automação de processos",
     "Desenvolvimento low-code",
   ];
   return (
@@ -915,9 +912,6 @@ export function Footer() {
             >
               WhatsApp
             </a>
-            <a href={`mailto:${settings.email}`} className="footer-link">
-              <Mail /> {settings.email}
-            </a>
             <a href={getSafeExternalUrl(settings.privacyUrl,"/privacidade.html")} className="footer-link">
               Política de Privacidade
             </a>
@@ -1010,8 +1004,7 @@ function OfferOverview() {
           <div>
             <h3 className="text-xl font-bold">Implementação de ferramentas</h3>
             <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">
-              DataCrazy, Manychat, GPT Maker e Google Agenda, com escopo alinhado ao seu processo.
-              Partner DataCrazy.
+              Integro CRM, atendimento com IA e agendamentos para que cada oportunidade tenha um responsável e uma próxima ação.
             </p>
           </div>
           <Button asChild className="button-gold">
@@ -1032,10 +1025,20 @@ export function LandingPage() {
       <main>
         <Hero />
         <AuthorityBar />
-        <About />
         <Problems />
         <OfferOverview />
+        <section className="bg-primary text-inverse py-14">
+          <div className="container-shell grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Ferramentas interativas</p>
+              <h2 className="mt-3 text-3xl font-semibold">Quanto custa deixar uma proposta sem retorno?</h2>
+              <p className="mt-4 leading-7 text-inverse-muted">Simule perdas no funil de vendas ou avalie a maturidade do seu processo comercial.</p>
+            </div>
+            <Button asChild className="button-gold"><a href="/projetos">Explorar ferramentas <ArrowRight /></a></Button>
+          </div>
+        </section>
         <ProcessFlow />
+        <About />
         <Methodology />
         <DiagnosticCTA />
         <LeadForm />
